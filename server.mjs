@@ -1,26 +1,40 @@
 import { createServer } from "node:http";
+import { Router } from "./router.mjs";
 
 const HOST = "http://localhost:3000";
+const router = new Router();
 
-const server = createServer((req, res) => {
-    
-    res.statusCode = 404;
-    res.setHeader("Content-Type", "text/plain");
+router.get("/", (req, res) => {
+    res.end("Home");
+});
 
+router.get("/products", (req, res) => {
+    res.end("Products - Laptop");
+});
+
+router.post("/products", (req, res) => {
+    res.end("Post - Laptop");
+}); 
+
+const server = createServer(async (req, res) => {
     const url = new URL(req.url || "/", HOST);
     const color = url.searchParams.get("color");
     const size = url.searchParams.get("size");
-
-    if (req.method === "GET" && url.pathname === "/") {
-        res.statusCode = 200;
-        res.end("Home");
-    } else if (req.method === "POST" && url.pathname === "/products") {
-        res.statusCode = 201;
-        res.end(`Products: Color=${color}, Size=${size}`);
-    } else {
-        res.statusCode = 404;
-        res.end("Not Found");
+    
+    const chunks = [];
+    for await (const chunk of req) {
+        chunks.push(chunk);
     }
+   
+    const handler = router.find(req.method, url.pathname);
+    
+    if (handler) {
+        handler(req, res);
+        return;
+    }
+
+    res.statusCode = 404;
+    res.end("Not found");
 });
 
 server.listen(3000, () => {
