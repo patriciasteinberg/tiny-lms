@@ -8,4 +8,6 @@ const response = await fetch(
     },
 );
 
-const body = await response.text();
+const body = await response.json();
+console.log("Response status:", response.status);
+console.log("Response body:", body);
