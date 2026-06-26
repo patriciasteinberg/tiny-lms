@@ -1,36 +1,37 @@
 import { createServer } from "node:http";
 import { Router } from "./router.mjs";
 import { customRequest } from "./custom-request.mjs";
+import { customResponse } from "./custom-response.mjs";
 
 const HOST = "http://localhost:3000";
 const router = new Router();
 
 router.get("/", (req, res) => {
-    res.end("Home");
+    res.status(200).end("Home");
 });
 
 router.get("/products", (req, res) => {
-    res.end("Products - Laptop");
+    res.status(200).end("Products - Laptop");
 });
 
 router.post("/products", (req, res) => {
-    const cor = req.query.get("color");
+    const color = req.query.get("color");
     const size = req.query.get("size");
-    res.end(`Post - Laptop - Color: ${cor}, Size: ${size}`);
+    res.status(201).json({ color, size });
 });
 
 const server = createServer(async (req, res) => {
     const request = await customRequest(req);
+    const response = customResponse(res);
 
     const handler = router.find(request.method, request.pathname);
 
     if (handler) {
-        handler(request, res);
+        handler(request, response);
         return;
     }
 
-    res.statusCode = 404;
-    res.end("Not found");
+    response.status(404).end("Not found");
 });
 
 server.listen(3000, () => {
