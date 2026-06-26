@@ -1,8 +1,8 @@
 export class Router {
     routes = {
         GET: {},
-        POST: {}
-    }
+        POST: {},
+    };
     get(path, handler) {
         this.routes["GET"][path] = handler;
     }

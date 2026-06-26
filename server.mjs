@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { Router } from "./router.mjs";
+import { customRequest } from "./custom-request.mjs";
 
 const HOST = "http://localhost:3000";
 const router = new Router();
@@ -13,23 +14,18 @@ router.get("/products", (req, res) => {
 });
 
 router.post("/products", (req, res) => {
-    res.end("Post - Laptop");
-}); 
+    const cor = req.query.get("color");
+    const size = req.query.get("size");
+    res.end(`Post - Laptop - Color: ${cor}, Size: ${size}`);
+});
 
 const server = createServer(async (req, res) => {
-    const url = new URL(req.url || "/", HOST);
-    const color = url.searchParams.get("color");
-    const size = url.searchParams.get("size");
-    
-    const chunks = [];
-    for await (const chunk of req) {
-        chunks.push(chunk);
-    }
-   
-    const handler = router.find(req.method, url.pathname);
-    
+    const request = await customRequest(req);
+
+    const handler = router.find(request.method, request.pathname);
+
     if (handler) {
-        handler(req, res);
+        handler(request, res);
         return;
     }
 
@@ -38,5 +34,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(3000, () => {
-    console.log(`Server is running on ${HOST}`);  
+    console.log(`Server is running on ${HOST}`);
 });
