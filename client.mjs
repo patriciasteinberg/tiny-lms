@@ -1,16 +1,23 @@
-const response = await fetch("http://localhost:3000/products", {
+const response = await fetch("http://localhost:3000/courses", {
     method: "POST",
     headers: {
         "Content-Type": "application/json",
     },
     body: JSON.stringify({
-        name: "belt",
+        name: "Belt History",
         slug: "belt",
-        category: "accessories",
-        price: 5.99,
+        description: "A course about belt history",
     }),
 });
 
-const body = await response.json();
-console.log("Response status:", response.status);
-console.log("Response body:", body);
+if (!response.ok) {
+    console.error(
+        "Failed to create course:",
+        response.status,
+        await response.text(),
+    );
+} else {
+    const body = await response.json();
+    console.log("Response status:", response.status);
+    console.log("Response body:", body);
+}

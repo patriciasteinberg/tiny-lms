@@ -3,6 +3,12 @@ import { Router } from "./router.mjs";
 import { customRequest } from "./custom-request.mjs";
 import { customResponse } from "./custom-response.mjs";
 import { readdir, mkdir, writeFile, readFile } from "node:fs/promises";
+import {
+    createClass,
+    createCourse,
+    getClasses,
+    getCourses,
+} from "./database.mjs";
 
 const HOST = "http://localhost:3000";
 const router = new Router();
@@ -11,52 +17,78 @@ router.get("/", (req, res) => {
     res.status(200).end("Home");
 });
 
-router.get("/products", async (req, res) => {
-    const category = req.query.get("category");
-    const slug = req.query.get("slug");
-
+router.get("/courses", (req, res) => {
     try {
-        if (!category || !slug) {
-            const products = await readdir(`./products`, {
-                recursive: true,
-            });
-            const jsonFiles = products.filter((file) => file.endsWith(".json"));
-            const files = await Promise.all(
-                jsonFiles.map((path) =>
-                    readFile(`./products/${path}`, "utf-8"),
-                ),
-            );
-            const filesJson = files.map(JSON.parse);
+        const slug = req.query.get("slug");
 
-            res.status(200).end(JSON.stringify(filesJson));
+        const courses = getCourses(slug);
+
+        if (!courses?.length) {
+            res.status(404).end("No courses found");
             return;
         }
 
-        const product = await readFile(
-            `./products/${category}/${slug}.json`,
-            "utf-8",
-        );
-        res.status(200).end(product);
+        res.status(200).end(JSON.stringify(courses));
     } catch (error) {
-        res.status(404).end("Product not found");
+        res.status(404).end("Course not found");
         return;
     }
 });
 
-router.post("/products", async (req, res) => {
+router.get("/classes", (req, res) => {
     try {
-        const { category, slug } = JSON.parse(req.body);
+        const slug = req.query.get("slug");
+        const courseSlug = req.query.get("courseSlug");
 
-        if (!category || !slug) {
-            res.status(400).end("Missing category or slug");
+        if (!slug) {
+            res.status(400).end("Missing slug");
             return;
         }
 
-        await mkdir(`./products/${category}`, { recursive: true });
-        await writeFile(`./products/${category}/${slug}.json`, req.body);
-        res.status(201).json({ category, slug });
+        const classes = getClasses(courseSlug, slug);
+
+        if (!classes?.length) {
+            res.status(404).end("No classes found");
+            return;
+        }
+        res.status(200).end(JSON.stringify(classes));
     } catch (error) {
-        res.status(500).end("Error saving product");
+        res.status(404).end("No classes found");
+        return;
+    }
+});
+
+router.post("/courses", (req, res) => {
+    try {
+        const { slug, name, description } = JSON.parse(req.body);
+
+        if (!name || !slug) {
+            res.status(400).end("Missing name or slug");
+            return;
+        }
+
+        createCourse(slug, name, description);
+
+        res.status(201).json({ slug, name, description });
+    } catch (error) {
+        res.status(500).end("Error saving course");
+    }
+});
+
+router.post("/classes", (req, res) => {
+    try {
+        const { slug, name, courseSlug } = JSON.parse(req.body);
+
+        if (!name || !slug || !courseSlug) {
+            res.status(400).end("Missing name, slug, or courseSlug");
+            return;
+        }
+
+        createClass(slug, name, courseSlug);
+
+        res.status(201).json({ slug, name, courseSlug });
+    } catch (error) {
+        res.status(500).end("Error saving class");
     }
 });
 
